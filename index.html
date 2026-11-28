@@ -3,184 +3,147 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>আবর্তন – Farewell for the Fourth-Year Intern Batch</title>
-  <meta name="description" content="From the 2nd Year Batch to the BSc OTT and BSc CTT Fourth-Year Intern Batch. 18 December, Charnock Healthcare Institute.">
-  <meta name="theme-color" content="#0E1A1C">
+  <title>আবর্তন – Farewell for the BSc OTT & BSc CTT Intern Batch</title>
+  <meta name="description" content="A farewell from the 2nd Year Batch to the BSc OTT and BSc CTT intern batch. 18 December, Charnock Healthcare Institute.">
+  <meta name="theme-color" content="#08100D">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;700;800&family=Bricolage+Grotesque:wght@400;600;800&family=Hind+Siliguri:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,400;600;800&family=Caveat:wght@500;700&family=Instrument+Sans:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="locked">
 
-<!-- ========== 0. MONITOR WELCOME ========== -->
-<section id="welcome" class="welcome" aria-label="Opening screen">
-  <canvas id="ecg"></canvas>
-  <div class="mon-top">
-    <span>PATIENT: Fourth-Year Intern Batch</span>
-    <span>BSc OTT · BSc CTT</span>
-  </div>
-  <div class="mon-hr"><small>HR</small><b id="hr">72</b><small>bpm</small></div>
-  <div class="mon-center">
-    <h1 class="bn">আবর্তন</h1>
-    <p>A letter from your juniors is waiting.</p>
-    <button class="btn" id="openBtn">Begin</button>
-  </div>
-</section>
-
-<button id="soundBtn" class="sound" aria-pressed="false" aria-label="Toggle monitor beep" hidden>
-  <span class="heart" aria-hidden="true">♥</span><span class="sound-text">Beep off</span>
-</button>
-
-<main id="site" hidden>
-
-  <!-- ========== 1. HERO ========== -->
-  <header class="hero" id="top">
-    <div class="wrap">
-      <p class="hero-meta">From the 2nd Year Batch to our seniors of BSc OTT and BSc CTT</p>
-      <h2 class="bn hero-title">আবর্তন</h2>
-      <svg class="loopline" viewBox="0 0 900 120" role="img" aria-label="A heartbeat line that loops into a full circle">
-        <path pathLength="1" d="M0 70 H150 l10 -6 l10 6 H230 l8 10 l12 -64 l12 80 l8 -26 H330 q30 -34 60 0 H472 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0 H900"/>
-      </svg>
-      <p class="hero-line">Every ending finds its way into a new beginning.</p>
-    </div>
-  </header>
-
-  <!-- ========== 2. DISCHARGE SUMMARY (INVITATION) ========== -->
-  <section class="band chart" id="invitation">
-    <div class="wrap two">
-      <div class="rail">
-        <h2>Discharge summary</h2>
-        <p>Prepared with affection by your juniors.</p>
+  <!-- ============ BOOT: bedside monitor ============ -->
+  <section id="boot" class="boot" aria-label="Opening screen">
+    <div class="screen">
+      <div class="vitals">
+        <span>HR <b id="bootHr">--</b></span>
+        <span>SpO₂ <b id="bootSpo">--</b></span>
+        <span>II</span>
       </div>
-      <article class="doc reveal">
-        <dl class="fields">
-          <div><dt>Patient</dt><dd>The Fourth-Year Intern Batch, BSc OTT and BSc CTT</dd></div>
-          <div><dt>Admitted</dt><dd>Four years ago, with dreams, curiosity and quiet strength</dd></div>
-          <div><dt>Treatment received</dt><dd>Classrooms, theatre and cardiac postings, emergency shifts, and a lot of tea at odd hours</dd></div>
-          <div><dt>Findings</dt><dd>Chronic over-preparedness. Acute friendship.</dd></div>
-          <div><dt>Condition at discharge</dt><dd>Skilled, steady and ready</dd></div>
-          <div><dt>Discharged to</dt><dd>The next chapter</dd></div>
+      <canvas id="bootEcg" aria-hidden="true"></canvas>
+      <h1 class="bn boot-title" id="bootTitle">আবর্তন</h1>
+      <p class="boot-hint" id="bootHint">No rhythm detected.</p>
+      <button class="btn mon" id="startBtn">Start the rhythm</button>
+    </div>
+  </section>
+
+  <!-- ============ SITE ============ -->
+  <div id="site" hidden>
+
+    <div class="topbar">
+      <span class="bn tb-name">আবর্তন</span>
+      <canvas id="stripEcg" aria-hidden="true"></canvas>
+      <span class="tb-hr">HR <b>72</b></span>
+      <button id="soundBtn" class="sound" aria-pressed="true" aria-label="Monitor beep on or off">Beep on</button>
+    </div>
+
+    <!-- HERO -->
+    <header class="hero wrap">
+      <div class="hero-text">
+        <h2 class="bn hero-title">আবর্তন</h2>
+        <p class="hero-line">Every ending finds its way into a new beginning.</p>
+        <p class="hero-for">A farewell for the Fourth-Year Intern Batch of <strong>BSc Operation Theatre Technology</strong> and <strong>BSc Cardiac Care Technology</strong>.</p>
+        <p class="hero-when">Friday, 18 December<br>9:00 AM onwards</p>
+        <a href="#handover" class="btn">Read our handover note</a>
+      </div>
+      <div class="lamp-wrap" aria-hidden="true">
+        <div class="lamp">
+          <i style="--a:0deg"></i><i style="--a:60deg"></i><i style="--a:120deg"></i>
+          <i style="--a:180deg"></i><i style="--a:240deg"></i><i style="--a:300deg"></i>
+          <b></b>
+        </div>
+        <span class="lamp-note">The cycle returns. So does the light.</span>
+      </div>
+    </header>
+
+    <!-- HANDOVER (SBAR) -->
+    <section id="handover" class="wrap handover">
+      <div class="memo">
+        <div><span>To</span>Fourth-Year Intern Batch, BSc OTT and BSc CTT</div>
+        <div><span>From</span>2nd Year Batch, Charnock Healthcare Institute</div>
+        <div><span>Re</span>Handover before you leave: আবর্তন farewell</div>
+      </div>
+
+      <div class="sbar">
+        <div class="row"><b>S</b><div><h3>Situation</h3><p>Four years are complete and you are about to step into your own careers. We are holding a farewell for you on 18 December. Please come.</p></div></div>
+        <div class="row"><b>B</b><div><h3>Background</h3><p>You began with unfamiliar corridors and big dreams. Lectures, skills labs, theatre postings, cardiac units and long shifts turned strangers into a team, and a team into family.</p></div></div>
+        <div class="row"><b>A</b><div><h3>Assessment</h3><p>You taught us to scrub in without fear, to read a rhythm without panic, and to remember the person behind every case. We have looked up to you from day one.</p></div></div>
+        <div class="row"><b>R</b><div><h3>Recommendation</h3><p>Come, relive the memories and let us say thank you. <span class="bn bn-inline">আবর্তন</span> is our tribute to the circle you complete and the new one you begin.</p></div></div>
+      </div>
+      <p class="signed">Handed over with love and respect,<br><strong>Your juniors, 2nd Year Batch</strong></p>
+    </section>
+
+    <!-- TWO DEPARTMENTS -->
+    <section class="depts" aria-label="Two departments, one batch">
+      <article class="dept ott">
+        <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="32" r="6" fill="currentColor"/><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M32 6v8M32 50v8M6 32h8M50 32h8"/></g></svg>
+        <h3>BSc Operation Theatre Technology</h3>
+        <p>The sterile field, the instrument count, the steady hand that keeps the theatre ready before the first incision and after the last stitch.</p>
+      </article>
+      <article class="dept ctt">
+        <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><path d="M2 36h16l6-18 10 34 8-24 4 8h16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h3>BSc Cardiac Care Technology</h3>
+        <p>The trace on the screen, the cath lab, the quiet watch over every heartbeat. You made the numbers mean something to the people who needed them.</p>
+      </article>
+    </section>
+
+    <!-- Rx -->
+    <section class="wrap rx-wrap">
+      <div class="rx">
+        <div class="rx-head"><span class="rx-sym">Rx</span><span class="rx-from">From the 2nd Year Batch<br>For the Fourth-Year Intern Batch</span></div>
+        <ol>
+          <li><strong>Sterile hands, steady mind</strong><em>Sig: before every case, for life.</em></li>
+          <li><strong>Strong chai</strong><em>Sig: as needed, especially at 3 AM.</em></li>
+          <li><strong>Stay in touch with your juniors</strong><em>Sig: daily. Refills unlimited.</em></li>
+          <li><strong>Be proud of how far you have come</strong><em>Sig: starting 18 December.</em></li>
+        </ol>
+        <p class="rx-sign">Prescribed with love, no side effects except nostalgia.</p>
+      </div>
+      <div class="rx-aside">
+        <h2>Four years, one full circle.</h2>
+        <p>The word <span class="bn bn-inline">আবর্তন</span> means a cycle that keeps turning and comes back around. Like a heartbeat, every ending is also the start of the next beat.</p>
+      </div>
+    </section>
+
+    <!-- EVENT BOARD -->
+    <section class="board" id="event">
+      <div class="wrap board-in">
+        <h2>Theatre list for the day</h2>
+        <dl class="list">
+          <div><dt>Case</dt><dd>আবর্তন, farewell celebration</dd></div>
+          <div><dt>Date</dt><dd>Friday, 18 December</dd></div>
+          <div><dt>Start</dt><dd>9:00 AM onwards</dd></div>
+          <div><dt>Where</dt><dd>Charnock Healthcare Institute</dd></div>
+          <div><dt>Team</dt><dd>BSc OTT and BSc CTT Fourth-Year Interns, with the 2nd Year Batch</dd></div>
         </dl>
 
-        <div class="letter">
-          <p class="dear">Dear Seniors of the Fourth-Year Intern Batch,</p>
-          <p>Four years ago, you stepped onto this path with dreams, curiosity and quiet strength. Along the way, classrooms and clinical days turned into stories, challenges became wisdom, and your journey set a standard we have looked up to from day one.</p>
-          <p>As the 2nd Year Batch, we feel lucky to have crossed paths with you: to learn from your experiences, share light moments between busy days, and watch you grow into remarkable paramedical professionals.</p>
-          <p><span class="bn">আবর্তন</span> is our tribute to the circle you complete and the new orbit you are about to enter. We warmly invite you to celebrate your journey, relive cherished memories, and receive a send-off filled with affection and pride.</p>
-          <p class="sign"><span class="script bn">আপনাদের জুনিয়ররা</span><br>Your Juniors, 2nd Year Batch<br>Charnock Healthcare Institute</p>
-          <div class="stamp" aria-hidden="true">Discharged<br>with pride</div>
-        </div>
-      </article>
-    </div>
-  </section>
-
-  <!-- ========== 3. VITALS ========== -->
-  <section class="band dark" id="vitals">
-    <div class="wrap">
-      <h2>Four years, on the monitor</h2>
-      <p class="lead">Edit these numbers in the HTML to match your batch.</p>
-      <div class="vitals">
-        <div class="vital v-green"><small>Years together</small><b data-count="4">0</b></div>
-        <div class="vital v-cyan"><small>Days on campus and wards</small><b data-count="1460">0</b></div>
-        <div class="vital v-amber"><small>Late shifts survived</small><b data-count="200" data-plus="1">0</b></div>
-        <div class="vital v-red"><small>Cups of tea, at least</small><b data-count="999" data-plus="1">0</b></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========== 4. TWO DEPARTMENTS ========== -->
-  <section class="band" id="notes">
-    <div class="wrap two">
-      <div class="rail">
-        <h2>Two departments, one batch</h2>
-        <p>Pick a department to read what your juniors want to say.</p>
-      </div>
-      <div class="tabs reveal">
-        <div role="tablist" aria-label="Departments">
-          <button role="tab" id="t-ott" aria-controls="p-ott" aria-selected="true">BSc OTT</button>
-          <button role="tab" id="t-ctt" aria-controls="p-ctt" aria-selected="false" tabindex="-1">BSc CTT</button>
-          <button role="tab" id="t-all" aria-controls="p-all" aria-selected="false" tabindex="-1">Both</button>
-        </div>
-        <div role="tabpanel" id="p-ott" aria-labelledby="t-ott">
-          <p>To our OTT seniors: thank you for steady hands, sterile discipline and the calm you carry when the theatre lights are at their brightest. You showed us that the people who prepare everything quietly are the ones who hold the whole team together.</p>
-        </div>
-        <div role="tabpanel" id="p-ctt" aria-labelledby="t-ctt" hidden>
-          <p>To our CTT seniors: thank you for patience, precision and the focus you bring when every second counts. You taught us that skill is not only knowing what to do, but staying composed while you do it.</p>
-        </div>
-        <div role="tabpanel" id="p-all" aria-labelledby="t-all" hidden>
-          <p>To all of you: whichever floor you trained on, you stayed up for each other, covered for each other and cheered for each other. That is the part of this profession we hope to inherit from you.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========== 5. HANDOVER CHECKLIST ========== -->
-  <section class="band dark" id="checklist">
-    <div class="wrap two">
-      <div class="rail">
-        <h2>Handover checklist</h2>
-        <p>Tick each item before 18 December.</p>
-        <div class="progress" aria-hidden="true"><i id="bar"></i></div>
-        <p class="ready" id="ready" aria-live="polite">0 of 5 done</p>
-      </div>
-      <ul class="checks reveal">
-        <li><label><input type="checkbox"><span>Clear your calendar for 18 December</span></label></li>
-        <li><label><input type="checkbox"><span>Bring your ID badge and your best stories</span></label></li>
-        <li><label><input type="checkbox"><span>Call the friend you have not met since posting ended</span></label></li>
-        <li><label><input type="checkbox"><span>Dress for a celebration (scrubs are optional)</span></label></li>
-        <li><label><input type="checkbox"><span>Arrive hungry for memories</span></label></li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- ========== 6. EVENT BADGE + COUNTDOWN ========== -->
-  <section class="band" id="event">
-    <div class="wrap two">
-      <div class="badge reveal">
-        <div class="lanyard" aria-hidden="true"></div>
-        <div class="badge-body">
-          <p class="badge-org">Charnock Healthcare Institute</p>
-          <h3 class="bn">আবর্তন</h3>
-          <p class="badge-role">Guest of honour<br>Fourth-Year Intern Batch</p>
-          <dl>
-            <div><dt>Date</dt><dd>18 December</dd></div>
-            <div><dt>Time</dt><dd>9:00 AM onwards</dd></div>
-            <div><dt>Venue</dt><dd>Charnock Healthcare Institute</dd></div>
-          </dl>
-        </div>
-      </div>
-      <div class="when">
-        <h2>Time until we meet</h2>
+        <p class="cd-label">Time to start</p>
         <div class="countdown" id="countdown" aria-live="polite">
           <div><b id="cd-d">00</b><small>days</small></div>
-          <div><b id="cd-h">00</b><small>hours</small></div>
+          <div><b id="cd-h">00</b><small>hrs</small></div>
           <div><b id="cd-m">00</b><small>min</small></div>
           <div><b id="cd-s">00</b><small>sec</small></div>
         </div>
+
         <div class="actions">
-          <button class="btn" id="calBtn" type="button">Save to calendar</button>
-          <a class="btn alt" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Charnock+Healthcare+Institute">Open in Maps</a>
-          <a class="btn alt" id="shareBtn" target="_blank" rel="noopener" href="#">Share on WhatsApp</a>
+          <a class="btn mon" id="waBtn" target="_blank" rel="noopener" href="#">Confirm on WhatsApp</a>
+          <button type="button" class="btn mon ghost" id="calBtn">Save to calendar</button>
+          <a class="btn mon ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Charnock+Healthcare+Institute">Open map</a>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ========== 7. CLOSING ========== -->
-  <footer class="band dark closing">
-    <div class="wrap">
-      <svg class="loopline small" viewBox="0 0 900 120" aria-hidden="true">
-        <path pathLength="1" d="M0 70 H150 l10 -6 l10 6 H230 l8 10 l12 -64 l12 80 l8 -26 H330 q30 -34 60 0 H472 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0 H900"/>
-      </svg>
+    <!-- CLOSING -->
+    <footer class="closing wrap">
+      <canvas id="endEcg" aria-hidden="true"></canvas>
       <p class="quote">We came as students, grew as companions, and leave as memories in each other’s stories.</p>
-      <p class="until">Until our paths cross again.</p>
-      <p class="from">With warmth and gratitude,<br>Your Juniors, 2nd Year Batch</p>
-      <button class="btn alt" id="replayBtn" type="button">Close and replay</button>
-    </div>
-  </footer>
-</main>
+      <p class="cycle">Cycle complete. The next one begins with you.</p>
+      <p class="from">Until our paths cross again.<br>Your juniors, 2nd Year Batch</p>
+      <button class="btn" id="replayBtn">Restart the cycle</button>
+    </footer>
+  </div>
 
-<script src="script.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>
