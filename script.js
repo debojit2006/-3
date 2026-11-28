@@ -1,160 +1,158 @@
-/* আবর্তন – Digital Invitation (2nd Year Batch edition) | interactions */
+/* আবর্তন – interactions */
 (() => {
   'use strict';
 
-  /* ---- Config: edit these ---- */
+  /* ---- Config ---- */
   const EVENT_START = new Date('2026-12-18T09:00:00+05:30'); // 18 Dec, 9:00 AM IST
-  const EVENT_HOURS = 4;                                    // calendar length (assumed)
+  const EVENT_HOURS = 4;                                    // assumed length for calendar
   const VENUE = 'Charnock Healthcare Institute';
-  const RSVP_EMAIL = 'your-email@example.com';             // where replies are sent
-  const RSVP_WHATSAPP = '';                                // e.g. '919876543210' (optional)
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const timers = [];
-  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const welcome = $('#welcome'), site = $('#site'), openBtn = $('#openBtn');
 
-  /* ---- Envelope -> site ---- */
-  const envelope = $('#envelope'), welcome = $('#welcome'), site = $('#site');
-  const openBtn = $('#openBtn'), burst = $('#burst');
-  const audio = $('#bgm'), musicBtn = $('#musicBtn');
+  /* ---- ECG waveform (one beat, t in 0..1) ---- */
+  const g = (t, c, w) => Math.exp(-0.5 * ((t - c) / w) ** 2);
+  const beatShape = t => 0.12 * g(t, .14, .025) - 0.15 * g(t, .28, .008) + g(t, .305, .009) - 0.25 * g(t, .33, .01) + 0.3 * g(t, .58, .05);
 
-  function openInvitation() {
-    if (openBtn.disabled) return;
-    openBtn.disabled = true;
-    envelope.classList.add('open');
-    burst.classList.add('go');
-    startMusic();                                    // the click allows audio playback
-    later(() => {
-      site.hidden = false;
-      welcome.classList.add('done');
-      document.body.classList.remove('locked');
-      document.body.classList.add('entered');
-      musicBtn.hidden = false;
-      window.scrollTo(0, 0);
-      initReveal();
-    }, reduceMotion ? 100 : 2000);
+  /* ---- Welcome monitor: sweeping trace ---- */
+  const cv = $('#ecg'), ctx = cv.getContext('2d');
+  const BPM = 72, PERIOD = 60 / BPM, SPEED = 260; // px per second
+  let W, H, head = 0, prevY = null, t0 = performance.now(), last = t0, raf;
+  function sizeCanvas() {
+    const d = Math.min(devicePixelRatio || 1, 2);
+    W = cv.width = innerWidth * d; H = cv.height = innerHeight * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+    W /= d; H /= d; head = 0; prevY = null;
   }
-  openBtn.addEventListener('click', openInvitation);
-  envelope.addEventListener('click', openInvitation);
+  const yAt = x => { const t = ((x / SPEED) % PERIOD) / PERIOD; return H * 0.78 - beatShape(t) * H * 0.2; };
+  function sweep(now) {
+    const dt = (now - last) / 1000; last = now;
+    const nx = head + SPEED * dt;
+    ctx.strokeStyle = '#7CF0B0'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+    ctx.shadowColor = '#7CF0B0'; ctx.shadowBlur = 10;
+    ctx.beginPath();
+    if (prevY !== null) ctx.moveTo(head, prevY);
+    for (let x = Math.floor(head) + 1; x <= nx; x++) { prevY = yAt(x); ctx.lineTo(x, prevY); }
+    ctx.stroke();
+    ctx.clearRect(nx + 2, 0, 28, H);   // eraser gap ahead of the trace
+    head = nx;
+    if (head >= W) { head = 0; prevY = null; }
+    raf = requestAnimationFrame(sweep);
+  }
+  sizeCanvas(); addEventListener('resize', sizeCanvas);
+  if (!reduce) raf = requestAnimationFrame(sweep);
 
-  /* ---- Close and replay ---- */
-  $('#replayBtn').addEventListener('click', () => {
-    timers.splice(0).forEach(clearTimeout);
+  /* HR number gently varies */
+  const hr = $('#hr');
+  const hrTimer = setInterval(() => { hr.textContent = 70 + Math.floor(Math.random() * 5); }, 1500);
+
+  /* ---- Monitor beep (Web Audio, no file needed) ---- */
+  const soundBtn = $('#soundBtn'); let ac = null, beepTimer = null;
+  function beep() {
+    if (!ac) return;
+    const o = ac.createOscillator(), v = ac.createGain();
+    o.frequency.value = 880; o.connect(v); v.connect(ac.destination);
+    v.gain.setValueAtTime(.0001, ac.currentTime);
+    v.gain.exponentialRampToValueAtTime(.12, ac.currentTime + .01);
+    v.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + .14);
+    o.start(); o.stop(ac.currentTime + .16);
+    soundBtn.classList.add('beat'); setTimeout(() => soundBtn.classList.remove('beat'), 300);
+  }
+  function setSound(on) {
+    soundBtn.setAttribute('aria-pressed', on);
+    $('.sound-text', soundBtn).textContent = on ? 'Beep on' : 'Beep off';
+    clearInterval(beepTimer);
+    if (on) { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); beepTimer = setInterval(beep, PERIOD * 1000); }
+  }
+  soundBtn.addEventListener('click', () => setSound(soundBtn.getAttribute('aria-pressed') !== 'true'));
+
+  /* ---- Open: circle closes over the monitor, site appears ---- */
+  openBtn.addEventListener('click', () => {
+    site.hidden = false; soundBtn.hidden = false;
+    document.body.classList.remove('locked');
+    welcome.classList.add('closing');
+    document.body.classList.add('entered');
     window.scrollTo(0, 0);
-    site.hidden = true;
-    document.body.classList.add('locked');
-    document.body.classList.remove('entered');
-    $$('.reveal').forEach(el => el.classList.remove('in'));
-    $$('.polaroid').forEach(p => p.classList.remove('flipped'));
-    envelope.classList.remove('open');
-    burst.classList.remove('go');
-    openBtn.disabled = false;
-    welcome.classList.remove('done');
-    openBtn.focus();
+    setTimeout(() => { welcome.classList.add('gone'); cancelAnimationFrame(raf); clearInterval(hrTimer); }, reduce ? 50 : 1400);
+    initReveal(); initCounters();
   });
 
-  /* ---- Music toggle ---- */
-  function startMusic() {
-    audio.volume = 0.35;
-    audio.play().then(() => musicBtn.setAttribute('aria-pressed', 'true'))
-      .catch(() => musicBtn.setAttribute('aria-pressed', 'false')); // file missing or blocked
-  }
-  musicBtn.addEventListener('click', () => {
-    if (audio.paused) startMusic();
-    else { audio.pause(); musicBtn.setAttribute('aria-pressed', 'false'); }
-  });
+  /* ---- Replay ---- */
+  $('#replayBtn').addEventListener('click', () => location.reload());
 
-  /* ---- Scroll reveal ---- */
-  let io;
+  /* ---- Reveal on scroll ---- */
   function initReveal() {
     const items = $$('.reveal');
     if (!('IntersectionObserver' in window)) return items.forEach(i => i.classList.add('in'));
-    io && io.disconnect();
-    io = new IntersectionObserver((entries) => {
-      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-    }, { threshold: 0.2 });
-    items.forEach((el, i) => { el.style.transitionDelay = (i % 3) * 120 + 'ms'; io.observe(el); });
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .15 });
+    items.forEach(i => io.observe(i));
   }
 
-  /* ---- Tap-to-flip polaroids ---- */
-  $$('.polaroid').forEach(p => {
-    p.addEventListener('click', () => p.classList.toggle('flipped'));
-    $('img', p).addEventListener('error', e => { e.target.removeAttribute('src'); }); // gradient placeholder stays
+  /* ---- Vitals count-up when visible ---- */
+  function initCounters() {
+    const els = $$('[data-count]');
+    const run = el => {
+      const end = +el.dataset.count, plus = el.dataset.plus ? '+' : '', dur = 1600, s = performance.now();
+      const step = n => { const p = Math.min((n - s) / dur, 1); el.textContent = Math.round(end * (1 - (1 - p) ** 3)).toLocaleString('en-IN') + (p === 1 ? plus : ''); if (p < 1) requestAnimationFrame(step); };
+      reduce ? el.textContent = end.toLocaleString('en-IN') + plus : requestAnimationFrame(step);
+    };
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { run(e.target); io.unobserve(e.target); } }), { threshold: .6 });
+    els.forEach(e => io.observe(e));
+  }
+
+  /* ---- Department tabs (arrow keys supported) ---- */
+  const tabs = $$('[role=tab]');
+  function selectTab(tab) {
+    tabs.forEach(t => {
+      const on = t === tab;
+      t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+      $('#' + t.getAttribute('aria-controls')).hidden = !on;
+    });
+    tab.focus();
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => selectTab(t));
+    t.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight') selectTab(tabs[(i + 1) % tabs.length]);
+      if (e.key === 'ArrowLeft') selectTab(tabs[(i - 1 + tabs.length) % tabs.length]);
+    });
   });
 
+  /* ---- Handover checklist ---- */
+  const boxes = $$('.checks input'), bar = $('#bar'), ready = $('#ready');
+  boxes.forEach(b => b.addEventListener('change', () => {
+    const n = boxes.filter(x => x.checked).length;
+    bar.style.width = (n / boxes.length * 100) + '%';
+    ready.textContent = n === boxes.length ? 'All clear. See you on 18 December.' : `${n} of ${boxes.length} done`;
+  }));
+
   /* ---- Countdown ---- */
-  const cd = { d: $('#cd-d'), h: $('#cd-h'), m: $('#cd-m'), s: $('#cd-s') };
   const pad = n => String(n).padStart(2, '0');
   function tick() {
     const diff = EVENT_START - new Date();
-    if (diff <= 0) {
-      $('#countdown').innerHTML = '<p class="serif" style="font-size:2rem;color:var(--gold)">The celebration is here.</p>';
-      return clearInterval(cdTimer);
-    }
+    if (diff <= 0) { $('#countdown').innerHTML = '<p style="font:800 2rem var(--head)">The day is here.</p>'; return clearInterval(cd); }
     const s = Math.floor(diff / 1000);
-    cd.d.textContent = pad(Math.floor(s / 86400));
-    cd.h.textContent = pad(Math.floor(s % 86400 / 3600));
-    cd.m.textContent = pad(Math.floor(s % 3600 / 60));
-    cd.s.textContent = pad(s % 60);
+    $('#cd-d').textContent = pad(Math.floor(s / 86400));
+    $('#cd-h').textContent = pad(Math.floor(s % 86400 / 3600));
+    $('#cd-m').textContent = pad(Math.floor(s % 3600 / 60));
+    $('#cd-s').textContent = pad(s % 60);
   }
-  const cdTimer = setInterval(tick, 1000); tick();
+  const cd = setInterval(tick, 1000); tick();
 
-  /* ---- Save to calendar (.ics works on Apple, Google, Outlook) ---- */
+  /* ---- Save to calendar (.ics) ---- */
   $('#calBtn').addEventListener('click', () => {
-    const fmt = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const f = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
     const end = new Date(EVENT_START.getTime() + EVENT_HOURS * 3600e3);
-    const ics = [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Abartan//Farewell//EN', 'BEGIN:VEVENT',
-      `UID:abartan-${EVENT_START.getTime()}@farewell`, `DTSTAMP:${fmt(new Date())}`,
-      `DTSTART:${fmt(EVENT_START)}`, `DTEND:${fmt(end)}`,
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Abartan//Farewell//EN', 'BEGIN:VEVENT',
+      `UID:abartan-${EVENT_START.getTime()}@farewell`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(EVENT_START)}`, `DTEND:${f(end)}`,
       'SUMMARY:আবর্তন – Farewell Celebration', `LOCATION:${VENUE}`,
-      'DESCRIPTION:A farewell celebration for the Fourth-Year Intern Batch\\, from the 2nd Year Batch.',
-      'END:VEVENT', 'END:VCALENDAR'
-    ].join('\r\n');
-    const a = Object.assign(document.createElement('a'), {
-      href: URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })), download: 'abartan-farewell.ics'
-    });
+      'DESCRIPTION:Farewell for the Fourth-Year Intern Batch\\, from the 2nd Year Batch.', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })), download: 'abartan-farewell.ics' });
     document.body.appendChild(a); a.click(); a.remove();
   });
 
-  /* ---- Reply / wish (static-site friendly: opens email or WhatsApp) ---- */
-  const form = $('#rsvpForm'), err = $('#rError');
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const name = $('#rName').value.trim();
-    if (name.length < 2) { err.textContent = 'Please enter your name so we know who replied.'; $('#rName').focus(); return; }
-    err.textContent = '';
-    const attend = form.attend.value, guests = $('#rGuests').value, msg = $('#rMsg').value.trim();
-    const body = `আবর্তন – Reply\nName: ${name}\nAttending: ${attend}\nGuests: ${guests}\nWish: ${msg || '-'}`;
-    if (RSVP_WHATSAPP) window.open(`https://wa.me/${RSVP_WHATSAPP}?text=${encodeURIComponent(body)}`, '_blank');
-    else location.href = `mailto:${RSVP_EMAIL}?subject=${encodeURIComponent('আবর্তন reply – ' + name)}&body=${encodeURIComponent(body)}`;
-    form.hidden = true; $('#rThanks').hidden = false;
-  });
-
-  /* ---- Golden particle field ---- */
-  const canvas = $('#particles'), ctx = canvas.getContext('2d');
-  let W, H, dots = [];
-  function resize() {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-    W = canvas.width = innerWidth * dpr; H = canvas.height = innerHeight * dpr;
-    dots = Array.from({ length: Math.round(innerWidth / 18) }, () => ({
-      x: Math.random() * W, y: Math.random() * H, r: (Math.random() * 1.6 + .4) * dpr,
-      vy: -(Math.random() * .25 + .05) * dpr, vx: (Math.random() - .5) * .12 * dpr, a: Math.random() * 6.28
-    }));
-  }
-  function draw() {
-    ctx.clearRect(0, 0, W, H);
-    for (const d of dots) {
-      d.x += d.vx; d.y += d.vy; d.a += .02;
-      if (d.y < -10) { d.y = H + 10; d.x = Math.random() * W; }
-      ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.283);
-      ctx.fillStyle = `rgba(210,180,124,${.25 + .35 * Math.sin(d.a) ** 2})`;
-      ctx.shadowColor = 'rgba(210,180,124,.8)'; ctx.shadowBlur = 8; ctx.fill();
-    }
-    if (!reduceMotion) requestAnimationFrame(draw);
-  }
-  addEventListener('resize', resize);
-  resize(); draw();
+  /* ---- WhatsApp share ---- */
+  const msg = `আবর্তন – a farewell for the Fourth-Year Intern Batch\n18 December, 9:00 AM onwards\n${VENUE}\n${location.href}`;
+  $('#shareBtn').href = 'https://wa.me/?text=' + encodeURIComponent(msg);
 })();
